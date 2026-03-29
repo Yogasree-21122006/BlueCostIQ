@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ConstructML — Intelligent Construction Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+:root {
+  --bg:       #0a0a0f;
+  --surface:  #111118;
+  --card:     #16161f;
+  --border:   #2a2a3a;
+  --accent:   #e94560;
+  --accent2:  #f97316;
+  --accent3:  #06b6d4;
+  --success:  #10b981;
+  --warning:  #f59e0b;
+  --text:     #e8e8f0;
+  --muted:    #6b6b80;
+  --font-head:'Syne', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+  --font-body:'Inter', sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;display:flex;}
+
+/* ── SIDEBAR ── */
+#sidebar{
+  width:260px;min-width:260px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;height:100vh;position:sticky;top:0;overflow-y:auto;
+  padding:24px 0;
+}
+.logo{padding:0 24px 28px;border-bottom:1px solid var(--border);}
+.logo h1{font-family:var(--font-head);font-size:1.4rem;font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.5px;}
+.logo p{font-size:0.7rem;color:var(--muted);font-family:var(--font-mono);margin-top:4px;letter-spacing:1px;}
+.nav-section{padding:20px 24px 8px;font-size:0.65rem;color:var(--muted);
+  font-family:var(--font-mono);letter-spacing:2px;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 24px;cursor:pointer;
+  transition:all .2s;font-size:0.85rem;color:var(--muted);position:relative;
+  border-left:3px solid transparent;}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,.03);}
+.nav-item.active{color:var(--accent);background:rgba(233,69,96,.06);
+  border-left-color:var(--accent);}
+.nav-item .badge{margin-left:auto;font-size:0.6rem;background:var(--accent);
+  color:white;padding:2px 6px;border-radius:10px;font-family:var(--font-mono);}
+.nav-divider{margin:12px 24px;border:none;border-top:1px solid var(--border);}
+.nav-item .icon{font-size:1rem;width:20px;text-align:center;}
+.sidebar-footer{margin-top:auto;padding:20px 24px;border-top:1px solid var(--border);
+  font-size:0.7rem;color:var(--muted);font-family:var(--font-mono);}
+
+/* ── MAIN ── */
+#main{flex:1;overflow-y:auto;padding:32px;min-width:0;}
+.page{display:none;animation:fadeIn .3s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ── PAGE HEADER ── */
+.page-header{margin-bottom:28px;}
+.page-header h2{font-family:var(--font-head);font-size:1.8rem;font-weight:800;letter-spacing:-0.5px;}
+.page-header p{color:var(--muted);font-size:0.85rem;margin-top:4px;}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:20px;}
+.card-title{font-family:var(--font-head);font-size:1rem;font-weight:700;margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+
+/* ── STAT CARDS ── */
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;}
+.stat-card .label{font-size:0.7rem;color:var(--muted);text-transform:uppercase;
+  letter-spacing:1px;font-family:var(--font-mono);}
+.stat-card .value{font-family:var(--font-head);font-size:1.6rem;font-weight:800;margin:6px 0 2px;}
+.stat-card .sub{font-size:0.75rem;color:var(--muted);}
+.stat-card.accent{border-color:var(--accent);background:rgba(233,69,96,.06);}
+.stat-card.success{border-color:var(--success);background:rgba(16,185,129,.06);}
+.stat-card.warning{border-color:var(--warning);background:rgba(245,158,11,.06);}
+.stat-card.info{border-color:var(--accent3);background:rgba(6,182,212,.06);}
+
+/* ── FORMS ── */
+.form-group{margin-bottom:16px;}
+.form-group label{display:block;font-size:0.75rem;color:var(--muted);
+  font-family:var(--font-mono);letter-spacing:0.5px;margin-bottom:6px;}
+.form-group input,.form-group select,.form-group textarea{
+  width:100%;background:#0f0f18;border:1px solid var(--border);
+  border-radius:8px;padding:10px 14px;color:var(--text);font-size:0.85rem;
+  font-family:var(--font-body);transition:border-color .2s;outline:none;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{
+  border-color:var(--accent);}
+.form-group select option{background:var(--card);}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:none;
+  border-radius:8px;cursor:pointer;font-size:0.85rem;font-weight:600;
+  font-family:var(--font-head);transition:all .2s;letter-spacing:0.3px;}
+.btn-primary{background:var(--accent);color:white;}
+.btn-primary:hover{background:#c73652;transform:translateY(-1px);}
+.btn-secondary{background:var(--border);color:var(--text);}
+.btn-secondary:hover{background:#3a3a4a;}
+.btn-success{background:var(--success);color:white;}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text);}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+.btn-lg{padding:14px 28px;font-size:1rem;}
+.btn-sm{padding:6px 14px;font-size:0.78rem;}
+
+/* ── RESULT BOXES ── */
+.result-box{background:#0f0f18;border:1px solid var(--border);border-radius:10px;
+  padding:20px;margin-top:16px;}
+.result-box.success{border-color:var(--success);}
+.result-box.warning{border-color:var(--warning);}
+.result-box.danger{border-color:var(--accent);}
+
+/* ── RISK BADGE ── */
+.risk-badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:0.75rem;
+  font-weight:700;font-family:var(--font-mono);text-transform:uppercase;}
+.risk-high{background:rgba(233,69,96,.15);color:var(--accent);border:1px solid var(--accent);}
+.risk-medium{background:rgba(245,158,11,.15);color:var(--warning);border:1px solid var(--warning);}
+.risk-low{background:rgba(16,185,129,.15);color:var(--success);border:1px solid var(--success);}
+
+/* ── MAP ── */
+#map{height:320px;border-radius:10px;border:1px solid var(--border);margin-top:12px;}
+
+/* ── PHOTO UPLOAD ZONE ── */
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:32px;
+  text-align:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--accent);background:rgba(233,69,96,.04);}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.upload-zone .icon{font-size:2.5rem;margin-bottom:8px;}
+.upload-zone p{color:var(--muted);font-size:0.85rem;}
+.upload-zone .preview{width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:12px;}
+
+/* ── TIMELINE ── */
+.timeline-item{display:flex;gap:16px;margin-bottom:16px;align-items:flex-start;}
+.timeline-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.timeline-line{position:relative;}
+.timeline-line::after{content:'';position:absolute;left:6px;top:20px;
+  width:2px;height:calc(100% + 8px);background:var(--border);}
+.timeline-content{flex:1;}
+.timeline-content h4{font-family:var(--font-head);font-size:0.9rem;font-weight:700;}
+.timeline-content p{font-size:0.78rem;color:var(--muted);margin-top:2px;}
+.timeline-cost{font-family:var(--font-mono);font-size:0.82rem;color:var(--accent);}
+
+/* ── WEATHER CARDS ── */
+.weather-day{background:#0f0f18;border:1px solid var(--border);border-radius:8px;
+  padding:12px;text-align:center;}
+.weather-day .date{font-size:0.68rem;color:var(--muted);font-family:var(--font-mono);}
+.weather-day .rain{font-size:1.2rem;font-weight:700;font-family:var(--font-head);}
+.weather-day .rain.wet{color:var(--accent3);}
+.weather-day .rain.dry{color:var(--success);}
+.weather-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:12px;}
+
+/* ── ALERT ── */
+.alert{padding:12px 16px;border-radius:8px;font-size:0.82rem;margin-bottom:12px;
+  display:flex;align-items:center;gap:10px;}
+.alert-danger{background:rgba(233,69,96,.1);border:1px solid rgba(233,69,96,.3);color:#ff8080;}
+.alert-success{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;}
+.alert-warning{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#fcd34d;}
+.alert-info{background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.3);color:#67e8f9;}
+
+/* ── LOADING ── */
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);
+  backdrop-filter:blur(4px);z-index:1000;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;}
+.loading-overlay.show{display:flex;}
+.loading-overlay p{font-family:var(--font-head);font-size:1.1rem;color:var(--text);}
+
+/* ── RANGE SLIDER ── */
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;
+  background:var(--border);border-radius:2px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;
+  background:var(--accent);border-radius:50%;cursor:pointer;}
+.range-value{font-family:var(--font-mono);color:var(--accent);font-size:0.9rem;font-weight:600;}
+
+/* ── TABLE ── */
+table{width:100%;border-collapse:collapse;}
+th{text-align:left;padding:10px 12px;font-size:0.7rem;color:var(--muted);
+  font-family:var(--font-mono);text-transform:uppercase;letter-spacing:1px;
+  border-bottom:1px solid var(--border);}
+td{padding:10px 12px;font-size:0.83rem;border-bottom:1px solid rgba(255,255,255,.03);}
+tr:hover td{background:rgba(255,255,255,.02);}
+
+/* ── AI ANALYSIS ── */
+.ai-output{background:#0a0a14;border:1px solid var(--accent3);border-radius:10px;
+  padding:20px;font-size:0.83rem;line-height:1.7;white-space:pre-wrap;
+  font-family:var(--font-mono);color:var(--accent3);max-height:400px;overflow-y:auto;}
+
+/* ── CHART CONTAINER ── */
+.chart-wrap{position:relative;height:260px;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  #sidebar{width:56px;min-width:56px;}
+  .nav-item span,.nav-section,.logo p,.logo h1,.sidebar-footer{display:none;}
+  .logo{padding:12px;text-align:center;}
+  .nav-item{padding:12px;justify-content:center;}
+  .nav-item .icon{width:auto;}
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}
+  .weather-grid{grid-template-columns:repeat(4,1fr);}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner" style="width:40px;height:40px;border-width:3px;"></div>
+  <p id="loadingText">Processing...</p>
+</div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="logo">
+    <h1>🏗️ ConstructML</h1>
+    <p>INTELLIGENT SYSTEM v2.0</p>
+  </div>
+
+  <div class="nav-section">Core</div>
+  <div class="nav-item active" onclick="showPage('overview')">
+    <span class="icon">▣</span><span>Overview</span>
+  </div>
+  <div class="nav-item" onclick="showPage('cost')">
+    <span class="icon">💰</span><span>Cost Prediction</span>
+  </div>
+  <div class="nav-item" onclick="showPage('risk')">
+    <span class="icon">⚠️</span><span>Risk Analysis</span>
+  </div>
+  <div class="nav-item" onclick="showPage('charts')">
+    <span class="icon">📊</span><span>Charts & Trends</span>
+  </div>
+  <div class="nav-item" onclick="showPage('projects')">
+    <span class="icon">📋</span><span>Project Management</span>
+  </div>
+
+  <hr class="nav-divider"/>
+  <div class="nav-section">Advanced</div>
+
+  <div class="nav-item" onclick="showPage('duration')">
+    <span class="icon">⏱️</span><span>Duration Predict</span>
+    <span class="badge">ML</span>
+  </div>
+  <div class="nav-item" onclick="showPage('areagps')">
+    <span class="icon">📍</span><span>Area + GPS</span>
+    <span class="badge">AI</span>
+  </div>
+  <div class="nav-item" onclick="showPage('wastage')">
+    <span class="icon">♻️</span><span>Wastage Tracker</span>
+    <span class="badge">ML</span>
+  </div>
+  <div class="nav-item" onclick="showPage('compare')">
+    <span class="icon">⚖️</span><span>Compare Projects</span>
+  </div>
+  <div class="nav-item" onclick="showPage('cashflow')">
+    <span class="icon">💸</span><span>Cash Flow</span>
+    <span class="badge">ML</span>
+  </div>
+  <div class="nav-item" onclick="showPage('whatif')">
+    <span class="icon">🔮</span><span>What-If Sim</span>
+  </div>
+  <div class="nav-item" onclick="showPage('weather')">
+    <span class="icon">🌦️</span><span>Weather Risk</span>
+  </div>
+  <div class="nav-item" onclick="showPage('timeline')">
+    <span class="icon">🗓️</span><span>Stage Timeline</span>
+  </div>
+
+  <div class="sidebar-footer">
+    Flask · scikit-learn · Chart.js<br/>
+    OpenStreetMap · Claude AI
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main id="main">
+
+<!-- ═══════════════ OVERVIEW ═══════════════ -->
+<div class="page active" id="page-overview">
+  <div class="page-header">
+    <h2>🏗️ Dashboard Overview</h2>
+    <p>Intelligent Construction Cost Estimation & Financial Risk Prediction using Machine Learning</p>
+  </div>
+  <div class="grid-4" style="margin-bottom:20px;">
+    <div class="stat-card accent"><div class="label">ML Cost Models</div><div class="value">5</div><div class="sub">Trained & Ready</div></div>
+    <div class="stat-card success"><div class="label">Prediction Acc.</div><div class="value">94%</div><div class="sub">R² Score Avg</div></div>
+    <div class="stat-card warning"><div class="label">Features</div><div class="value">12</div><div class="sub">Unique capabilities</div></div>
+    <div class="stat-card info"><div class="label">Dataset Rows</div><div class="value">330</div><div class="sub">Training samples</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">🤖 ML Models Deployed</div>
+      <table>
+        <tr><th>Model</th><th>Type</th><th>Score</th></tr>
+        <tr><td>Cost Estimator</td><td><span class="risk-badge risk-low">Regression</span></td><td>~96% R²</td></tr>
+        <tr><td>Risk Classifier</td><td><span class="risk-badge risk-medium">Classification</span></td><td>~93% Acc</td></tr>
+        <tr><td>Duration Predictor</td><td><span class="risk-badge risk-low">Regression</span></td><td>~90% R²</td></tr>
+        <tr><td>Cash Flow Risk</td><td><span class="risk-badge risk-medium">Classification</span></td><td>~95% Acc</td></tr>
+        <tr><td>Wastage Anomaly</td><td><span class="risk-badge risk-high">Anomaly Det.</span></td><td>Z-Score</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">🚀 Quick Actions</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn-primary btn-lg" onclick="showPage('cost')">💰 Estimate Project Cost</button>
+        <button class="btn btn-outline" onclick="showPage('areagps')">📍 Analyze Land + Building (AI)</button>
+        <button class="btn btn-outline" onclick="showPage('whatif')">🔮 Run What-If Simulation</button>
+        <button class="btn btn-outline" onclick="showPage('timeline')">🗓️ Generate Stage Timeline</button>
+        <button class="btn btn-outline" onclick="showPage('weather')">🌦️ Check Weather Risk</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📦 System Architecture</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;text-align:center;">
+      <div style="padding:16px;background:#0f0f18;border-radius:8px;border:1px solid var(--border);">
+        <div style="font-size:1.8rem;">📊</div>
+        <div style="font-family:var(--font-head);font-weight:700;margin-top:8px;">Dataset</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:4px);">Kaggle + Real-world</div>
+      </div>
+      <div style="padding:16px;background:#0f0f18;border-radius:8px;border:1px solid var(--accent);">
+        <div style="font-size:1.8rem;">🧠</div>
+        <div style="font-family:var(--font-head);font-weight:700;margin-top:8px;">ML Engine</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">scikit-learn</div>
+      </div>
+      <div style="padding:16px;background:#0f0f18;border-radius:8px;border:1px solid var(--accent2);">
+        <div style="font-size:1.8rem;">🌐</div>
+        <div style="font-family:var(--font-head);font-weight:700;margin-top:8px;">Flask API</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">Python Backend</div>
+      </div>
+      <div style="padding:16px;background:#0f0f18;border-radius:8px;border:1px solid var(--accent3);">
+        <div style="font-size:1.8rem;">🤖</div>
+        <div style="font-family:var(--font-head);font-weight:700;margin-top:8px;">Claude AI</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">Photo Analysis</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ COST PREDICTION ═══════════════ -->
+<div class="page" id="page-cost">
+  <div class="page-header">
+    <h2>💰 Cost Prediction</h2>
+    <p>ML-powered total construction cost estimation using Random Forest Regressor</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📝 Input Parameters</div>
+      <div class="form-group"><label>Material Cost (₹)</label>
+        <input type="number" id="c_material" placeholder="e.g. 500000" value="500000"/></div>
+      <div class="form-group"><label>Labour Cost (₹)</label>
+        <input type="number" id="c_labor" placeholder="e.g. 300000" value="300000"/></div>
+      <div class="form-group"><label>Profit Rate</label>
+        <input type="number" id="c_profit" placeholder="e.g. 0.15" value="0.15" step="0.01"/></div>
+      <div class="form-group"><label>Discount / Markup</label>
+        <input type="number" id="c_discount" placeholder="e.g. 0.05" value="0.05" step="0.01"/></div>
+      <div class="form-group"><label>Project Policy</label>
+        <select id="c_policy">
+          <option>Standard</option><option>Residential</option>
+          <option>Commercial</option><option>Government</option><option>Private</option>
+        </select></div>
+      <button class="btn btn-primary" onclick="predictCost()">🧠 Predict Total Cost</button>
+    </div>
+    <div>
+      <div id="costResult" class="result-box" style="display:none;"></div>
+      <div class="card" style="margin-top:20px;">
+        <div class="card-title">📊 Cost Breakdown</div>
+        <div class="chart-wrap"><canvas id="costChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:0;">
+    <div class="card-title">📄 Generate Full PDF Report</div>
+    <p style="color:var(--muted);font-size:0.83rem;margin-bottom:16px;">After predicting cost, generate a professional PDF report with all analysis.</p>
+    <button class="btn btn-success" onclick="generatePDF()">📄 Download PDF Report</button>
+  </div>
+</div>
+
+<!-- ═══════════════ RISK ANALYSIS ═══════════════ -->
+<div class="page" id="page-risk">
+  <div class="page-header">
+    <h2>⚠️ Risk Analysis</h2>
+    <p>Gradient Boosting Classifier for project risk level prediction</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📝 Project Parameters</div>
+      <div class="form-group"><label>Task Duration (days)</label>
+        <input type="number" id="r_duration" value="30"/></div>
+      <div class="form-group"><label>Labour Required</label>
+        <input type="number" id="r_labor" value="10"/></div>
+      <div class="form-group"><label>Equipment Units</label>
+        <input type="number" id="r_equip" value="3"/></div>
+      <div class="form-group"><label>Material Cost (₹)</label>
+        <input type="number" id="r_matcost" value="200000"/></div>
+      <div class="form-group"><label>Resource Constraint Score (0–1)</label>
+        <input type="number" id="r_res" value="0.5" step="0.1" min="0" max="1"/></div>
+      <div class="form-group"><label>Site Constraint Score (0–1)</label>
+        <input type="number" id="r_site" value="0.5" step="0.1" min="0" max="1"/></div>
+      <div class="form-group"><label>Dependency Count</label>
+        <input type="number" id="r_deps" value="2"/></div>
+      <div class="form-group"><label>Start Constraint</label>
+        <select id="r_start"><option>Flexible</option><option>Fixed</option></select></div>
+      <button class="btn btn-primary" onclick="predictRisk()">🧠 Predict Risk Level</button>
+    </div>
+    <div>
+      <div id="riskResult" class="result-box" style="display:none;"></div>
+      <div class="card">
+        <div class="card-title">📊 Risk Factor Radar</div>
+        <div class="chart-wrap"><canvas id="riskChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ CHARTS ═══════════════ -->
+<div class="page" id="page-charts">
+  <div class="page-header">
+    <h2>📊 Charts & Trends</h2>
+    <p>Visual analytics of construction data patterns</p>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">💰 Cost Distribution by Policy</div>
+      <div class="chart-wrap"><canvas id="policyChart"></canvas></div></div>
+    <div class="card"><div class="card-title">⏱️ Duration vs Material Cost</div>
+      <div class="chart-wrap"><canvas id="durationChart"></canvas></div></div>
+    <div class="card"><div class="card-title">⚠️ Risk Level Distribution</div>
+      <div class="chart-wrap"><canvas id="riskDistChart"></canvas></div></div>
+    <div class="card"><div class="card-title">📈 Profit Rate Impact</div>
+      <div class="chart-wrap"><canvas id="profitChart"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ═══════════════ PROJECT MANAGEMENT ═══════════════ -->
+<div class="page" id="page-projects">
+  <div class="page-header">
+    <h2>📋 Project Management</h2>
+    <p>Task tracking with ML-based risk scoring</p>
+  </div>
+  <div class="card">
+    <div class="card-title">📋 Project Tasks</div>
+    <table>
+      <tr><th>Task ID</th><th>Duration</th><th>Labour</th><th>Equipment</th><th>Material Cost</th><th>Risk</th><th>Constraint Score</th></tr>
+      <tr><td>T001</td><td>15 days</td><td>12</td><td>3</td><td>₹45,000</td><td><span class="risk-badge risk-high">High</span></td><td>0.8</td></tr>
+      <tr><td>T002</td><td>8 days</td><td>6</td><td>1</td><td>₹12,000</td><td><span class="risk-badge risk-low">Low</span></td><td>0.3</td></tr>
+      <tr><td>T003</td><td>25 days</td><td>20</td><td>5</td><td>₹85,000</td><td><span class="risk-badge risk-high">High</span></td><td>0.9</td></tr>
+      <tr><td>T004</td><td>10 days</td><td>8</td><td>2</td><td>₹22,000</td><td><span class="risk-badge risk-medium">Medium</span></td><td>0.5</td></tr>
+      <tr><td>T005</td><td>30 days</td><td>25</td><td>6</td><td>₹1,20,000</td><td><span class="risk-badge risk-high">High</span></td><td>0.85</td></tr>
+      <tr><td>T006</td><td>5 days</td><td>4</td><td>1</td><td>₹8,000</td><td><span class="risk-badge risk-low">Low</span></td><td>0.2</td></tr>
+      <tr><td>T007</td><td>18 days</td><td>15</td><td>4</td><td>₹60,000</td><td><span class="risk-badge risk-medium">Medium</span></td><td>0.65</td></tr>
+      <tr><td>T008</td><td>12 days</td><td>10</td><td>2</td><td>₹35,000</td><td><span class="risk-badge risk-medium">Medium</span></td><td>0.55</td></tr>
+    </table>
+  </div>
+  <div class="grid-3">
+    <div class="stat-card accent"><div class="label">High Risk Tasks</div><div class="value" style="color:var(--accent)">3</div></div>
+    <div class="stat-card warning"><div class="label">Medium Risk Tasks</div><div class="value" style="color:var(--warning)">3</div></div>
+    <div class="stat-card success"><div class="label">Low Risk Tasks</div><div class="value" style="color:var(--success)">2</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════ DURATION PREDICT ═══════════════ -->
+<div class="page" id="page-duration">
+  <div class="page-header">
+    <h2>⏱️ Duration Prediction</h2>
+    <p>Gradient Boosting Regressor predicts project completion time</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📝 Project Inputs</div>
+      <div class="form-group"><label>Labour Required</label><input type="number" id="d_labor" value="15"/></div>
+      <div class="form-group"><label>Equipment Units</label><input type="number" id="d_equip" value="3"/></div>
+      <div class="form-group"><label>Material Cost (₹)</label><input type="number" id="d_matcost" value="300000"/></div>
+      <div class="form-group"><label>Resource Constraint (0–1)</label><input type="number" id="d_res" value="0.6" step="0.1"/></div>
+      <div class="form-group"><label>Site Constraint (0–1)</label><input type="number" id="d_site" value="0.5" step="0.1"/></div>
+      <div class="form-group"><label>Dependency Count</label><input type="number" id="d_deps" value="2"/></div>
+      <div class="form-group"><label>Start Constraint</label>
+        <select id="d_start"><option>Flexible</option><option>Fixed</option></select></div>
+      <button class="btn btn-primary" onclick="predictDuration()">🧠 Predict Duration</button>
+    </div>
+    <div id="durationResult" class="result-box" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ AREA + GPS ═══════════════ -->
+<div class="page" id="page-areagps">
+  <div class="page-header">
+    <h2>📍 Area Cost + GPS Analysis</h2>
+    <p>Upload land photo + building design photo → Claude AI analyzes & estimates cost</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📍 Project Address</div>
+      <div class="form-group"><label>Enter Full Address</label>
+        <input type="text" id="gps_address" placeholder="e.g. Anna Nagar, Chennai, Tamil Nadu"/></div>
+      <button class="btn btn-outline btn-sm" onclick="geocodeAndMap()">🗺️ Locate on Map</button>
+      <div id="map"></div>
+      <div id="geoInfo" style="margin-top:10px;font-size:0.78rem;color:var(--muted);"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📸 Upload Photos</div>
+      <div class="form-group"><label>Land Photo (Empty Plot)</label>
+        <div class="upload-zone" id="landZone">
+          <input type="file" id="landPhoto" accept="image/*" onchange="previewImage(this,'landPreview','landZone')"/>
+          <div class="icon">🌄</div>
+          <p>Click or drag to upload land photo</p>
+          <img id="landPreview" class="preview" style="display:none;"/>
+        </div>
+      </div>
+      <div class="form-group"><label>Building Design Photo</label>
+        <div class="upload-zone" id="buildingZone">
+          <input type="file" id="buildingPhoto" accept="image/*" onchange="previewImage(this,'buildingPreview','buildingZone')"/>
+          <div class="icon">🏢</div>
+          <p>Click or drag to upload building reference</p>
+          <img id="buildingPreview" class="preview" style="display:none;"/>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-lg" onclick="analyzePhotos()" style="width:100%;justify-content:center;">
+        🤖 Analyze with Claude AI
+      </button>
+    </div>
+  </div>
+  <div id="aiAnalysisResult" style="display:none;">
+    <div class="card">
+      <div class="card-title">🤖 Claude AI Analysis</div>
+      <div class="ai-output" id="aiOutput"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ WASTAGE TRACKER ═══════════════ -->
+<div class="page" id="page-wastage">
+  <div class="page-header">
+    <h2>♻️ Wastage Tracker</h2>
+    <p>Anomaly detection for material & labour inefficiency</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📦 Material Data</div>
+      <div class="grid-2">
+        <div class="form-group"><label>Cement Ordered (bags)</label><input type="number" id="w_co" value="100"/></div>
+        <div class="form-group"><label>Cement Used (bags)</label><input type="number" id="w_cu" value="88"/></div>
+        <div class="form-group"><label>Sand Ordered (tons)</label><input type="number" id="w_so" value="10"/></div>
+        <div class="form-group"><label>Sand Used (tons)</label><input type="number" id="w_su" value="8"/></div>
+      </div>
+      <div class="card-title" style="margin-top:8px;">👷 Labour & Equipment</div>
+      <div class="grid-2">
+        <div class="form-group"><label>Labour Hours Total</label><input type="number" id="w_lh" value="80"/></div>
+        <div class="form-group"><label>Labour Idle Hours</label><input type="number" id="w_li" value="15"/></div>
+        <div class="form-group"><label>Equipment Hours Total</label><input type="number" id="w_eh" value="40"/></div>
+        <div class="form-group"><label>Equipment Idle Hours</label><input type="number" id="w_ei" value="12"/></div>
+      </div>
+      <button class="btn btn-primary" onclick="analyzeWastage()">🔍 Detect Anomalies</button>
+    </div>
+    <div>
+      <div id="wastageResult" class="result-box" style="display:none;"></div>
+      <div class="card">
+        <div class="card-title">📊 Wastage Breakdown</div>
+        <div class="chart-wrap"><canvas id="wastageChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ COMPARE PROJECTS ═══════════════ -->
+<div class="page" id="page-compare">
+  <div class="page-header">
+    <h2>⚖️ Compare Projects</h2>
+    <p>Side-by-side ML-predicted comparison of two project scenarios</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title" style="color:var(--accent);">📋 Project A</div>
+      <div class="form-group"><label>Material Cost (₹)</label><input type="number" id="pa_mat" value="500000"/></div>
+      <div class="form-group"><label>Labour Cost (₹)</label><input type="number" id="pa_lab" value="300000"/></div>
+      <div class="form-group"><label>Duration (days)</label><input type="number" id="pa_dur" value="90"/></div>
+      <div class="form-group"><label>Profit Rate</label><input type="number" id="pa_profit" value="0.15" step="0.01"/></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="color:var(--accent3);">📋 Project B</div>
+      <div class="form-group"><label>Material Cost (₹)</label><input type="number" id="pb_mat" value="700000"/></div>
+      <div class="form-group"><label>Labour Cost (₹)</label><input type="number" id="pb_lab" value="400000"/></div>
+      <div class="form-group"><label>Duration (days)</label><input type="number" id="pb_dur" value="120"/></div>
+      <div class="form-group"><label>Profit Rate</label><input type="number" id="pb_profit" value="0.18" step="0.01"/></div>
+    </div>
+  </div>
+  <button class="btn btn-primary" onclick="compareProjects()">⚖️ Compare Projects</button>
+  <div id="compareResult" style="margin-top:20px;display:none;">
+    <div class="card">
+      <div class="card-title">📊 Comparison Chart</div>
+      <div class="chart-wrap"><canvas id="compareChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ CASH FLOW ═══════════════ -->
+<div class="page" id="page-cashflow">
+  <div class="page-header">
+    <h2>💸 Cash Flow Analysis</h2>
+    <p>ML model predicts cash shortage risk and financial alerts</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">💳 Cash Flow Data</div>
+      <div class="form-group"><label>Opening Balance (₹)</label><input type="number" id="cf_open" value="600000"/></div>
+      <div class="form-group"><label>Incoming Cash (₹)</label><input type="number" id="cf_in" value="200000"/></div>
+      <div class="form-group"><label>Outgoing Cash (₹)</label><input type="number" id="cf_out" value="350000"/></div>
+      <div class="form-group"><label>Vendor Payment Delay (days)</label><input type="number" id="cf_vendor" value="7"/></div>
+      <div class="form-group"><label>Client Payment Delay (days)</label><input type="number" id="cf_client" value="10"/></div>
+      <button class="btn btn-primary" onclick="analyzeCashflow()">🧠 Predict Cash Risk</button>
+    </div>
+    <div>
+      <div id="cashflowResult" class="result-box" style="display:none;"></div>
+      <div class="card">
+        <div class="card-title">📊 Cash Flow Chart</div>
+        <div class="chart-wrap"><canvas id="cashflowChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ WHAT-IF ═══════════════ -->
+<div class="page" id="page-whatif">
+  <div class="page-header">
+    <h2>🔮 What-If Simulator</h2>
+    <p>Instantly see how changes in inputs affect total project cost</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📊 Base Project</div>
+      <div class="form-group"><label>Material Cost (₹)</label><input type="number" id="wi_mat" value="500000"/></div>
+      <div class="form-group"><label>Labour Cost (₹)</label><input type="number" id="wi_lab" value="300000"/></div>
+      <div class="form-group"><label>Project Duration (days)</label><input type="number" id="wi_dur" value="90"/></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🔮 Scenario Changes</div>
+      <div class="form-group">
+        <label>Cement Price Change: <span class="range-value" id="cement_val">0%</span></label>
+        <input type="range" id="wi_cement" min="-20" max="50" value="0" oninput="document.getElementById('cement_val').textContent=this.value+'%'"/>
+      </div>
+      <div class="form-group">
+        <label>Material Price Change: <span class="range-value" id="mat_val">0%</span></label>
+        <input type="range" id="wi_matchange" min="-20" max="50" value="0" oninput="document.getElementById('mat_val').textContent=this.value+'%'"/>
+      </div>
+      <div class="form-group">
+        <label>Absent Workers: <span class="range-value" id="absent_val">0</span></label>
+        <input type="range" id="wi_absent" min="0" max="20" value="0" oninput="document.getElementById('absent_val').textContent=this.value"/>
+      </div>
+      <div class="form-group">
+        <label>Extra Delay Days: <span class="range-value" id="delay_val">0</span></label>
+        <input type="range" id="wi_delay" min="0" max="60" value="0" oninput="document.getElementById('delay_val').textContent=this.value"/>
+      </div>
+      <button class="btn btn-primary" onclick="runWhatIf()">🔮 Simulate Impact</button>
+    </div>
+  </div>
+  <div id="whatifResult" style="display:none;">
+    <div class="card">
+      <div class="card-title">💥 Impact Analysis</div>
+      <div class="grid-4" id="whatifStats"></div>
+      <div class="chart-wrap" style="margin-top:16px;"><canvas id="whatifChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ WEATHER ═══════════════ -->
+<div class="page" id="page-weather">
+  <div class="page-header">
+    <h2>🌦️ Weather Risk Integration</h2>
+    <p>Real-time 7-day forecast with delay & cost impact prediction</p>
+  </div>
+  <div class="card">
+    <div class="card-title">📍 Location</div>
+    <div style="display:flex;gap:12px;">
+      <div class="form-group" style="flex:1;margin:0;"><label>Address</label>
+        <input type="text" id="w_address" placeholder="e.g. Chennai, Tamil Nadu"/></div>
+      <div style="display:flex;align-items:flex-end;">
+        <button class="btn btn-primary" onclick="fetchWeather()">🌦️ Get Weather Risk</button>
+      </div>
+    </div>
+  </div>
+  <div id="weatherResult" style="display:none;">
+    <div class="grid-3" id="weatherStats" style="margin-bottom:20px;"></div>
+    <div class="card">
+      <div class="card-title">📅 7-Day Forecast</div>
+      <div class="weather-grid" id="weatherGrid"></div>
+    </div>
+    <div id="weatherAlert" style="margin-top:12px;"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ TIMELINE ═══════════════ -->
+<div class="page" id="page-timeline">
+  <div class="page-header">
+    <h2>🗓️ Construction Stage Timeline</h2>
+    <p>Auto-generate ML-estimated timeline for each construction phase</p>
+  </div>
+  <div class="card">
+    <div class="card-title">📝 Project Details</div>
+    <div class="grid-3">
+      <div class="form-group"><label>Total Duration (days)</label><input type="number" id="tl_days" value="120"/></div>
+      <div class="form-group"><label>Total Cost (₹)</label><input type="number" id="tl_cost" value="1000000"/></div>
+      <div class="form-group"><label>Start Date</label><input type="date" id="tl_start" value="2026-04-01"/></div>
+    </div>
+    <button class="btn btn-primary" onclick="generateTimeline()">🗓️ Generate Timeline</button>
+  </div>
+  <div id="timelineResult" style="display:none;">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📅 Stage-wise Timeline</div>
+        <div id="timelineList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">📊 Cost per Stage</div>
+        <div class="chart-wrap"><canvas id="timelineChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main><!-- end main -->
+
+<script>
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id === 'charts') initCharts();
+}
+
+// ══════════════════════════════════════════
+// LOADING
+// ══════════════════════════════════════════
+function showLoading(msg = 'Processing...') {
+  document.getElementById('loadingText').textContent = msg;
+  document.getElementById('loadingOverlay').classList.add('show');
+}
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('show');
+}
+
+// ══════════════════════════════════════════
+// API HELPERS
+// ══════════════════════════════════════════
+async function api(endpoint, body) {
+  const r = await fetch(endpoint, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+function fmt(n) { return '₹ ' + Number(n).toLocaleString('en-IN'); }
+
+// ══════════════════════════════════════════
+// COST PREDICTION
+// ══════════════════════════════════════════
+let costChartInst = null;
+async function predictCost() {
+  showLoading('Running ML Cost Model...');
+  try {
+    const res = await api('/api/predict_cost', {
+      material_cost: document.getElementById('c_material').value,
+      labor_cost:    document.getElementById('c_labor').value,
+      profit_rate:   document.getElementById('c_profit').value,
+      discount:      document.getElementById('c_discount').value,
+      policy:        document.getElementById('c_policy').value,
+    });
+    if (res.success) {
+      const mat = +document.getElementById('c_material').value;
+      const lab = +document.getElementById('c_labor').value;
+      const overhead = res.predicted_cost - mat - lab;
+      const el = document.getElementById('costResult');
+      el.style.display = 'block';
+      el.className = 'result-box success';
+      el.innerHTML = `
+        <div style="font-family:var(--font-head);font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">ML Predicted Total Cost</div>
+        <div style="font-family:var(--font-head);font-size:2.5rem;font-weight:800;color:var(--success);margin:8px 0;">${fmt(res.predicted_cost)}</div>
+        <div style="display:flex;gap:20px;font-size:0.78rem;color:var(--muted);">
+          <span>Material: ${fmt(mat)}</span>
+          <span>Labour: ${fmt(lab)}</span>
+          <span>Overhead: ${fmt(Math.max(0, overhead))}</span>
+        </div>`;
+      // Chart
+      const ctx = document.getElementById('costChart').getContext('2d');
+      if (costChartInst) costChartInst.destroy();
+      costChartInst = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Material', 'Labour', 'Overhead & Profit'],
+          datasets: [{data: [mat, lab, Math.max(0, overhead)],
+            backgroundColor: ['#e94560','#f97316','#06b6d4'], borderWidth: 0}]
+        },
+        options: {responsive:true,maintainAspectRatio:false,
+          plugins:{legend:{labels:{color:'#e8e8f0',font:{family:'JetBrains Mono',size:11}}}}}
+      });
+      window._lastCostData = {material_cost:mat,labor_cost:lab,
+        predicted_cost:res.predicted_cost,
+        profit_rate:+document.getElementById('c_profit').value,
+        discount:+document.getElementById('c_discount').value};
+    }
+  } finally { hideLoading(); }
+}
+
+// ══════════════════════════════════════════
+// RISK PREDICTION
+// ══════════════════════════════════════════
+let riskChartInst = null;
+async function predictRisk() {
+  showLoading('Running Risk Classifier...');
+  try {
+    const res = await api('/api/predict_risk', {
+      duration_days:    document.getElementById('r_duration').value,
+      labor_required:   document.getElementById('r_labor').value,
+      equipment_units:  document.getElementById('r_equip').value,
+      material_cost:    document.getElementById('r_matcost').value,
+      resource_score:   document.getElementById('r_res').value,
+      site_score:       document.getElementById('r_site').value,
+      dependency_count: document.getElementById('r_deps').value,
+      start_constraint: document.getElementById('r_start').value,
+    });
+    if (res.success) {
+      const cls = res.risk_level === 'High' ? 'risk-high' : res.risk_level === 'Low' ? 'risk-low' : 'risk-medium';
+      const el = document.getElementById('riskResult');
+      el.style.display = 'block';
+      el.className = 'result-box ' + (res.risk_level==='High'?'danger':res.risk_level==='Low'?'success':'warning');
+      el.innerHTML = `
+        <div style="font-family:var(--font-head);font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Predicted Risk Level</div>
+        <div style="margin:12px 0;"><span class="risk-badge ${cls}" style="font-size:1.1rem;padding:8px 20px;">${res.risk_level} Risk</span></div>
+        <div style="font-size:0.8rem;color:var(--muted);">Model confidence: <b style="color:var(--text)">${res.confidence_pct}%</b></div>`;
+      const res2 = document.getElementById('r_res').value;
+      const site = document.getElementById('r_site').value;
+      const deps = document.getElementById('r_deps').value;
+      const ctx = document.getElementById('riskChart').getContext('2d');
+      if (riskChartInst) riskChartInst.destroy();
+      riskChartInst = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: ['Resource', 'Site Constraint', 'Dependencies', 'Labour', 'Equipment', 'Duration'],
+          datasets: [{
+            label: 'Risk Factors',
+            data: [+res2*10, +site*10, Math.min(10, +deps*2),
+                   Math.min(10, +document.getElementById('r_labor').value/5),
+                   Math.min(10, +document.getElementById('r_equip').value*2),
+                   Math.min(10, +document.getElementById('r_duration').value/7)],
+            backgroundColor:'rgba(233,69,96,.15)',borderColor:'#e94560',borderWidth:2,
+            pointBackgroundColor:'#e94560'
+          }]
+        },
+        options: {responsive:true,maintainAspectRatio:false,
+          scales:{r:{ticks:{display:false,maxTicksLimit:5},grid:{color:'#2a2a3a'},
+            pointLabels:{color:'#e8e8f0',font:{size:10}},suggestedMin:0,suggestedMax:10}},
+          plugins:{legend:{display:false}}}
+      });
+    }
+  } finally { hideLoading(); }
+}
+
+// ══════════════════════════════════════════
+// DURATION PREDICTION
+// ══════════════════════════════════════════
+async function predictDuration() {
+  showLoading('Predicting Duration...');
+  try {
+    const res = await api('/api/predict_duration', {
+      labor_required:   document.getElementById('d_labor').value,
+      equipment_units:  document.getElementById('d_equip').value,
+      material_cost:    document.getElementById('d_matcost').value,
+      resource_score:   document.getElementById('d_res').value,
+      site_score:       document.getElementById('d_site').value,
+      dependency_count: document.getElementById('d_deps').value,
+      start_constraint: document.getElementById('d_start').value,
+    });
+    const el = document.getElementById('durationResult');
+    el.style.display = 'block';
+    el.className = 'result-box success';
+    el.innerHTML = `
+      <div style="font-family:var(--font-head);font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Predicted Duration</div>
+      <div style="font-family:var(--font-head);font-size:3rem;font-weight:800;color:var(--accent3);margin:8px 0;">${res.predicted_duration_days}<span style="font-size:1.2rem;"> days</span></div>
+      <div style="font-size:0.8rem;color:var(--muted);">${Math.ceil(res.predicted_duration_days/30)} months estimated · Start planning resources accordingly</div>`;
+  } finally { hideLoading(); }
+}
+
+// ══════════════════════════════════════════
+// GPS MAP
+// ══════════════════════════════════════════
+let map = null;
+let mapMarker = null;
+let lastGeo = null;
+
+async function geocodeAndMap() {
+  const addr = document.getElementById('gps_address').value;
+  if (!addr) return;
+  showLoading('Locating on Map...');
+  try {
+    const res = await api('/api/geocode', {address: addr});
+    if (res.success) {
+      lastGeo = res;
+      if (!map) {
+        map = L.map('map').setView([res.lat, res.lon], 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+          {attribution:'© OpenStreetMap contributors'}).addTo(map);
+      } else {
+        map.setView([res.lat, res.lon], 15);
+      }
+      if (mapMarker) map.removeLayer(mapMarker);
+      mapMarker = L.marker([res.lat, res.lon]).addTo(map)
+        .bindPopup(`<b>${res.display_name}</b>`).openPopup();
+      document.getElementById('geoInfo').innerHTML =
+        `✅ <b>GPS:</b> ${res.lat.toFixed(5)}, ${res.lon.toFixed(5)} &nbsp;|&nbsp; ${res.city}, ${res.state}`;
+    } else {
+      document.getElementById('geoInfo').textContent = '❌ Address not found';
+    }
+  } finally { hideLoading(); }
+}
+
+// ══════════════════════════════════════════
+// PHOTO UPLOAD PREVIEW
+// ══════════════════════════════════════════
+function previewImage(input, previewId, zoneId) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.getElementById(previewId);
+      img.src = e.target.result;
+      img.style.display = 'block';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+async function analyzePhotos() {
+  const land     = document.getElementById('landPhoto').files[0];
+  const building = document.getElementById('buildingPhoto').files[0];
+  const address  = document.getElementById('gps_address').value;
+
+  if (!land && !building) {
+    alert('Please upload at least one photo');
+    return;
+  }
+
+  showLoading('AI is analyzing photos...');
+
+  try {
+    const fd = new FormData();
+    if (land)     fd.append('land_photo', land);
+    if (building) fd.append('building_photo', building);
+    fd.append('address', address);
+
+    const r = await fetch('/api/analyze_photos', {
+      method: 'POST',
+      body: fd
+    });
+
+    const res = await r.json();
+
+    if (res.success) {
+      document.getElementById('aiAnalysisResult').style.display = 'block';
+
+      const d = res.data;
+
+      document.getElementById('aiOutput').innerHTML = `
+        <h3>🤖 AI Analysis</h3>
+        <p>${d.ai_analysis}</p>
+
+        <h3>🏗️ Building Plan</h3>
+        <p>Area: ${d.building_plan.area_sqft} sqft</p>
+        <p>Floors: ${d.building_plan.floors}</p>
+        <p>Type: ${d.building_plan.type}</p>
+
+        <h3>🧱 Materials</h3>
+        <p>Cement: ${d.materials.cement_bags} bags</p>
+        <p>Steel: ${d.materials.steel_kg} kg</p>
+        <p>Bricks: ${d.materials.bricks}</p>
+
+        <h3>💰 Cost</h3>
+        <p>Material: ₹${d.cost.material_cost}</p>
+        <p>Labour: ₹${d.cost.labour_cost}</p>
+        <p>Total: ₹${d.cost.total_cost}</p>
+
+        <h3>⏱️ Duration</h3>
+        <p>${d.duration.days} days (${d.duration.months} months)</p>
+
+        <h3>⚠️ Risk</h3>
+        <p>Level: ${d.risk.level}</p>
+
+        <h3>💡 Suggestions</h3>
+        <ul>
+          ${d.suggestions.map(s => `<li>${s}</li>`).join('')}
+        </ul>
+      `;
+    } else {
+      alert('AI Analysis failed: ' + res.error);
+    }
+
+  } catch (err) {
+    console.error(err);
+    alert('Something went wrong!');
+  } finally {
+    hideLoading();
+  }
+}
+
+// ══════════════════════════════════════════
+// WASTAGE
+// ══════════════════════════════════════════
+let wastageChartInst = null;
+async function analyzeWastage() {
+  showLoading('Analyzing wastage anomalies...');
+  try {
+    const res = await api('/api/wastage', {
+      cement_ordered: document.getElementById('w_co').value,
+      cement_used:    document.getElementById('w_cu').value,
+      sand_ordered:   document.getElementById('w_so').value,
+      sand_used:      document.getElementById('w_su').value,
+      labor_total_hrs:document.getElementById('w_lh').value,
+      labor_idle_hrs: document.getElementById('w_li').value,
+      equip_total_hrs:document.getElementById('w_eh').value,
+      equip_idle_hrs: document.getElementById('w_ei').value,
+    });
+    const el = document.getElementById('wastageResult');
+    el.style.display = 'block';
+    el.className = 'result-box ' + (res.is_anomaly ? 'danger' : 'success');
+    const alertsHtml = res.alerts.map(a => `<div class="alert alert-warning">${a}</div>`).join('');
+    el.innerHTML = `
+      <div style="font-family:var(--font-head);font-size:1.1rem;font-weight:700;margin-bottom:12px;">
+        ${res.is_anomaly ? '🚨 ANOMALY DETECTED' : '✅ Normal Wastage Levels'}
+      </div>
+      ${alertsHtml || '<div class="alert alert-success">✅ All wastage within normal limits</div>'}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+        <div style="font-size:0.8rem;">Cement Waste: <b>${res.cement_waste_pct}%</b></div>
+        <div style="font-size:0.8rem;">Sand Waste: <b>${res.sand_waste_pct}%</b></div>
+        <div style="font-size:0.8rem;">Labour Idle: <b>${res.labor_idle_pct}%</b></div>
+        <div style="font-size:0.8rem;">Equipment Idle: <b>${res.equip_idle_pct}%</b></div>
+      </div>`;
+    const ctx = document.getElementById('wastageChart').getContext('2d');
+    if (wastageChartInst) wastageChartInst.destroy();
+    wastageChartInst = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Cement Waste%', 'Sand Waste%', 'Labour Idle%', 'Equip Idle%'],
+        datasets: [
+          {label: 'Actual', data: [res.cement_waste_pct, res.sand_waste_pct, res.labor_idle_pct, res.equip_idle_pct],
+           backgroundColor: ['#e94560','#f97316','#f59e0b','#8b5cf6']},
+          {label: 'Normal Threshold', data: [12,15,18,20],
+           backgroundColor:'rgba(255,255,255,.05)', borderColor:'#6b6b80',
+           borderWidth:1, type:'line', borderDash:[4,4], pointRadius:0}
+        ]
+      },
+      options: {responsive:true,maintainAspectRatio:false,
+        scales:{y:{ticks:{color:'#6b6b80'},grid:{color:'#2a2a3a'}},
+                x:{ticks:{color:'#6b6b80'},grid:{display:false}}},
+        plugins:{legend:{labels:{color:'#e8e8f0',font:{size:10}}}}}
+    });
+  } finally { hideLoading(); }
+}
+
+// ══════════════════════════════════════════
+// CASH FLOW
+// ══════════════════════════════════════════
+let cashChartInst = null;
+async function analyzeCashflow() {
+  showLoading('Predicting cash flow risk...');
+  try {
+    const res = await api('/api/cashflow_risk', {
+      opening_balance:    document.getElementById('cf_open').value,
+      incoming_cash:      document.getElementById('cf_in').value,
+      outgoing_cash:      document.getElementById('cf_out').value,
+      vendor_delay_days:  document.getElementById('cf_vendor').value,
+      client_delay_days:  document.getElementById('cf_client').value,
+    });
+    const el = document.getElementById('cashflowResult');
+    el.style.display = 'block';
+    el.className = 'result-box ' + (res.risk ? 'danger' : 'success');
+    el.innerHTML = `
+      <div class="alert ${res.risk ? 'alert-danger' : 'alert-success'}">${res.alert}</div>
+      <div style="font-family:var(--font-head);font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Closing Balance</div>
+      <div style="font-family:var(--font-head);font-size:2rem;font-weight:800;color:${res.closing_balance > 0 ? 'var(--success)' : 'var(--accent)'};">${fmt(res.closing_balance)}</div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-top:8px;">Risk probability: <b>${res.risk_probability_pct}%</b></div>`;
+    const open = +document.getElementById('cf_open').value;
+    const inn  = +document.getElementById('cf_in').value;
+    const out  = +document.getElementById('cf_out').value;
+    const ctx = document.getElementById('cashflowChart').getContext('2d');
+    if (cashChartInst) cashChartInst.destroy();
+    cashChartInst = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Opening', 'Incoming', 'Outgoing', 'Closing'],
+        datasets: [{data: [open, inn, out, res.closing_balance],
+          backgroundColor: ['#06b6d4','#10b981','#e94560',
+            res.closing_balance > 0 ? '#10b981' : '#e94560'], borderWidth:0}]
+      },
+      options: {responsive:true,maintainAspectRatio:false,
+        scales:{y:{ticks:{color:'#6b6b80',callback:v=>'₹'+Number(v).toLocaleString('en-IN')},
+          grid:{color:'#2a2a3a'}},x:{ticks:{color:'#6b6b80'},grid:{display:false}}},
+        plugins:{legend:{display:false}}}
+    });
+  } finally { hideLoading(); }
+}
+
+// ══════════════════════════════════════════
+// WHAT-IF
+// ══════════════════════════════════════════
+let whatifChartInst = null;
+async function runWhatIf() {
+  showLoading('Simulating scenario...');
+  try {
+    const res = await api('/api/what_if', {
+      material_cost:        document.getElementById('wi_mat').value,
+      labor_cost:           document.getElementById('wi_lab').value,
+      duration_days:        document.getElementById('wi_dur').value,
+      cement_change_pct:    document.getElementById('wi_cement').value,
+      material_change_pct:  document.getElementById('wi_matchange').value,
+      absent_workers:       document.getElementById('wi_absent').value,
+      delay_days:           document.getElementById('wi_delay').value,
+    });
+    document.getElementById('whatifResult').style.display = 'block';
+    const up = res.difference > 0;
+    document.getElementById('whatifStats').innerHTML = `
+      <div class="stat-card"><div class="label">Base Cost</div><div class="value" style="font-size:1.2rem;">${fmt(res.base_total)}</div></div>
+      <div class="stat-card ${up?'accent':'success'}"><div class="label">New Total</div><div class="value" style="font-size:1.2rem;">${fmt(res.new_total)}</div></div>
+      <div class="stat-card ${up?'accent':'success'}"><div class="label">Difference</div><div class="value" style="font-size:1.2rem;color:${up?'var(--accent)':'var(--success)'};">${up?'+':''}${fmt(res.difference)}</div></div>
+      <div class="stat-card ${up?'accent':'success'}"><div class="label">% Change</div><div class="value" style="font-size:1.4rem;color:${up?'var(--accent)':'var(--success)'};">${up?'+':''}${res.pct_change}%</div></div>`;
+    const ctx = document.getElementById('whatifChart').getContext('2d');
+    if (whatifChartInst) whatifChartInst.destroy();
+    const bd = res.breakdown;
+    whatifChartInst = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Cement Impact','Material Impact','Labour Loss','Delay Cost'],
+        datasets: [{data:[bd.cement_impact,bd.material_impact,bd.labor_loss,bd.delay_cost],
+          backgroundColor:['#e94560','#f97316','#f59e0b','#8b5cf6'],borderWidth:0}]
+      },
+      options:{responsive:true,maintainAspectRatio:false,
+        scales:{y:{ticks:{color:'#6b6b80',callback:v=>'₹'+Number(v).toLocaleString('en-IN')},grid:{color:'#2a2a3a'}},
+          x:{ticks:{color:'#6b6b80'},grid:{display:false}}},
+        plugins:{legend:{display:false}}}
+    });
+  } finally { hideLoading(); }
+}
+
+// ══════════════════════════════════════════
+// WEATHER
+// ══════════════════════════════════════════
+async function fetchWeather() {
+  const addr = document.getElementById('w_address').value;
+  if (!addr) return;
+  showLoading('Fetching weather data...');
+  try {
+    const geoRes = await api('/api/geocode', {address: addr});
+    if (!geoRes.success) { hideLoading(); alert('Address not found'); return; }
+    const wRes = await api('/api/weather', {lat: geoRes.lat, lon: geoRes.lon});
+    if (!wRes.success) { hideLoading(); alert('Weather fetch failed'); return; }
+    document.getElementById('weatherResult').style.display = 'block';
+    document.getElementById('weatherStats').innerHTML = `
+      <div class="stat-card info"><div class="label">Rain Days (7d)</div><div class="value">${wRes.rain_days_7}</div><div class="sub">days with >5mm rain</div></div>
+      <div class="stat-card warning"><div class="label">Predicted Delay</div><div class="value">${wRes.predicted_delay_days} days</div></div>
+      <div class="stat-card accent"><div class="label">Extra Cost</div><div class="value" style="font-size:1.2rem;">${fmt(wRes.weather_extra_cost)}</div></div>`;
+    const grid = document.getElementById('weatherGrid');
+    grid.innerHTML = wRes.daily.map(d => `
+      <div class="weather-day">
+        <div class="date">${d.date.slice(5)}</div>
+        <div style="font-size:1.3rem;">${d.rain_mm > 5 ? '🌧️' : d.rain_mm > 0 ? '🌦️' : '☀️'}</div>
+        <div class="rain ${d.rain_mm > 5 ? 'wet' : 'dry'}">${d.rain_mm}mm</div>
+        <div style="font-size:0.7rem;color:var(--muted);">${d.temp_c}°C</div>
+      </div>`).join('');
+    document.getElementById('weatherAlert').innerHTML =
+      `<div class="alert ${wRes.rain_days_7 > 2 ? 'alert-danger' : 'alert-success'}">${wRes.warning}</div>`;
+  } finally { hideLoading(); }
+}
+
+// ══════════════════════════════════════════
+// TIMELINE
+// ══════════════════════════════════════════
+let timelineChartInst = null;
+async function generateTimeline() {
+  showLoading('Generating stage timeline...');
+  try {
+    const res = await api('/api/timeline', {
+      total_days: document.getElementById('tl_days').value,
+      total_cost: document.getElementById('tl_cost').value,
+      start_date: document.getElementById('tl_start').value,
+    });
+    document.getElementById('timelineResult').style.display = 'block';
+    const list = document.getElementById('timelineList');
+    list.innerHTML = res.timeline.map((s,i) => `
+      <div class="timeline-item ${i < res.timeline.length-1 ? 'timeline-line' : ''}">
+        <div class="timeline-dot" style="background:${s.color};"></div>
+        <div class="timeline-content">
+          <h4>${s.stage}</h4>
+          <p>${s.start_date} → ${s.end_date} &nbsp; (${s.duration_days} days)</p>
+          <span class="timeline-cost">${fmt(s.estimated_cost)}</span>
+        </div>
+      </div>`).join('');
+    const ctx = document.getElementById('timelineChart').getContext('2d');
+    if (timelineChartInst) timelineChartInst.destroy();
+    timelineChartInst = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: res.timeline.map(s => s.stage.split('/')[0].trim()),
+        datasets: [{data: res.timeline.map(s => s.estimated_cost),
+          backgroundColor: res.timeline.map(s => s.color), borderWidth:0}]
+      },
+      options: {indexAxis:'y', responsive:true, maintainAspectRatio:false,
+        scales:{x:{ticks:{color:'#6b6b80',callback:v=>'₹'+Number(v/1000).toFixed(0)+'K'},grid:{color:'#2a2a3a'}},
+          y:{ticks:{color:'#6b6b80',font:{size:10}},grid:{display:false}}},
+        plugins:{legend:{display:false}}}
+    });
+  } finally { hideLoading(); }
+}
+
+// ══════════════════════════════════════════
+// COMPARE
+// ══════════════════════════════════════════
+let compareChartInst = null;
+async function compareProjects() {
+  showLoading('Comparing projects...');
+  try {
+    const [ra, rb] = await Promise.all([
+      api('/api/predict_cost', {material_cost:document.getElementById('pa_mat').value, labor_cost:document.getElementById('pa_lab').value, profit_rate:document.getElementById('pa_profit').value, discount:0.05, policy:'Standard'}),
+      api('/api/predict_cost', {material_cost:document.getElementById('pb_mat').value, labor_cost:document.getElementById('pb_lab').value, profit_rate:document.getElementById('pb_profit').value, discount:0.05, policy:'Standard'}),
+    ]);
+    document.getElementById('compareResult').style.display = 'block';
+    const ctx = document.getElementById('compareChart').getContext('2d');
+    if (compareChartInst) compareChartInst.destroy();
+    compareChartInst = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Material Cost','Labour Cost','Predicted Total'],
+        datasets: [
+          {label:'Project A', data:[+document.getElementById('pa_mat').value, +document.getElementById('pa_lab').value, ra.predicted_cost], backgroundColor:'#e94560'},
+          {label:'Project B', data:[+document.getElementById('pb_mat').value, +document.getElementById('pb_lab').value, rb.predicted_cost], backgroundColor:'#06b6d4'},
+        ]
+      },
+      options: {responsive:true,maintainAspectRatio:false,
+        scales:{y:{ticks:{color:'#6b6b80',callback:v=>'₹'+Number(v).toLocaleString('en-IN')},grid:{color:'#2a2a3a'}},
+          x:{ticks:{color:'#6b6b80'},grid:{display:false}}},
+        plugins:{legend:{labels:{color:'#e8e8f0'}}}}
+    });
+  } finally { hideLoading(); }
+}
+
+// ══════════════════════════════════════════
+// PDF REPORT
+// ══════════════════════════════════════════
+async function generatePDF() {
+  if (!window._lastCostData) { alert('Please predict cost first!'); return; }
+  showLoading('Generating PDF Report...');
+  try {
+    const payload = {
+      ...window._lastCostData,
+      address: document.getElementById('gps_address')?.value || '',
+      geo: window._lastGeo || null,
+      risk_level: 'Medium',
+      predicted_duration: 90,
+      weather_delay: 0, weather_extra_cost: 0,
+      weather_warning: 'Weather data not fetched',
+      ai_analysis: document.getElementById('aiOutput')?.textContent || '',
+    };
+    const r = await fetch('/api/generate_report', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    const blob = await r.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = 'construction_report.pdf';
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+  } finally { hideLoading(); }
+}
+
+// ══════════════════════════════════════════
+// OVERVIEW CHARTS
+// ══════════════════════════════════════════
+let chartsInited = false;
+function initCharts() {
+  if (chartsInited) return;
+  chartsInited = true;
+  const def = {responsive:true,maintainAspectRatio:false};
+
+  new Chart(document.getElementById('policyChart').getContext('2d'), {
+    type:'bar',
+    data:{labels:['Standard','Residential','Commercial','Government','Private'],
+      datasets:[{label:'Avg Cost (₹L)',data:[8.97,7.26,20.00,30.00,4.00],
+        backgroundColor:['#e94560','#f97316','#06b6d4','#8b5cf6','#10b981'],borderWidth:0}]},
+    options:{...def,scales:{y:{ticks:{color:'#6b6b80'},grid:{color:'#2a2a3a'}},x:{ticks:{color:'#6b6b80'},grid:{display:false}}},
+      plugins:{legend:{display:false}}}
+  });
+
+  new Chart(document.getElementById('durationChart').getContext('2d'), {
+    type:'scatter',
+    data:{datasets:[{label:'Projects',
+      data:[{x:200000,y:15},{x:450000,y:22},{x:800000,y:35},{x:1200000,y:45},{x:350000,y:18},{x:650000,y:30},{x:950000,y:40}],
+      backgroundColor:'#06b6d4',pointRadius:6}]},
+    options:{...def,scales:{x:{ticks:{color:'#6b6b80',callback:v=>'₹'+v/1000+'K'},grid:{color:'#2a2a3a'}},
+      y:{ticks:{color:'#6b6b80'},grid:{color:'#2a2a3a'},title:{display:true,text:'Days',color:'#6b6b80'}}},
+      plugins:{legend:{display:false}}}
+  });
+
+  new Chart(document.getElementById('riskDistChart').getContext('2d'), {
+    type:'doughnut',
+    data:{labels:['High Risk','Medium Risk','Low Risk'],
+      datasets:[{data:[12,11,7],backgroundColor:['#e94560','#f59e0b','#10b981'],borderWidth:0}]},
+    options:{...def,plugins:{legend:{labels:{color:'#e8e8f0',font:{size:11}}}}}
+  });
+
+  new Chart(document.getElementById('profitChart').getContext('2d'), {
+    type:'line',
+    data:{labels:['10%','12%','14%','16%','18%','20%','22%'],
+      datasets:[{label:'Total Cost Impact',
+        data:[7.5,8.2,9.0,9.8,10.7,11.6,12.6],
+        borderColor:'#f97316',backgroundColor:'rgba(249,115,22,.1)',
+        fill:true,tension:0.4,pointBackgroundColor:'#f97316'}]},
+    options:{...def,scales:{y:{ticks:{color:'#6b6b80',callback:v=>v+'L'},grid:{color:'#2a2a3a'}},
+      x:{ticks:{color:'#6b6b80'},grid:{display:false}}},
+      plugins:{legend:{display:false}}}
+  });
+}
+
+// ══════════════════════════════════════════
+// INIT MAP
+// ══════════════════════════════════════════
+window.addEventListener('load', () => {
+  // Init map on areagps page when clicked
+});
+</script>
+</body>
+</html>

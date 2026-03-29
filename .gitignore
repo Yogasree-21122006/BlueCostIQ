@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.env
+*.egg-info/
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+
+# ML models
+*.h5
+*.hdf5
+*.ckpt
+*.pkl
+*.joblib
+
+# Dataset / Large files
+/data/
+*.csv
+*.xlsx
+
+# Flask specific
+instance/
+*.db
